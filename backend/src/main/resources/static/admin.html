@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .navbar { background: linear-gradient(135deg, #dc3545, #c62a38); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.15); }
+        .navbar h2 { font-size: 24px; }
+        .navbar button { background: white; color: #dc3545; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .container { max-width: 1300px; margin: 30px auto; padding: 0 20px; }
+        .welcome { background: white; padding: 20px; border-radius: 10px; margin-bottom: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .section { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow-x: auto; }
+        h3 { color: #333; margin-bottom: 20px; border-bottom: 2px solid #dc3545; padding-bottom: 10px; }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; border-top: 4px solid #dc3545; }
+        .stat-card h4 { color: #666; font-size: 14px; margin-bottom: 10px; }
+        .stat-card p { color: #dc3545; font-size: 32px; font-weight: bold; }
+
+        .data-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; vertical-align: middle; }
+        .data-table th { background: #f8f9fa; color: #333; font-weight: bold; font-size: 13px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .data-table tr:hover { background: #fafafa; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; background: #e9ecef; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold; }
+        .tab.active { background: #dc3545; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .badge { padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; }
+        .badge-admin    { background: #dc3545; color: white; }
+        .badge-seller   { background: #28a745; color: white; }
+        .badge-customer { background: #007bff; color: white; }
+
+        .action-btn { padding: 6px 12px; margin-right: 4px; border-radius: 4px; cursor: pointer; font-size: 12px; border: none; font-weight: bold; }
+        .btn-delete { background: #dc3545; color: white; }
+        .btn-delete:hover { background: #c82333; }
+
+        /* Product image column */
+        .img-group { display: flex; gap: 5px; align-items: center; }
+        .prod-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #e0e0e0; display: block; flex-shrink: 0; }
+        .no-thumb   { width: 52px; height: 52px; background: #f0f0f0; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; border: 1px solid #e0e0e0; flex-shrink: 0; }
+        .extra-imgs { background: #e9ecef; border-radius: 5px; padding: 3px 7px; font-size: 11px; color: #555; font-weight: bold; }
+
+        .status-badge { padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; }
+        .status-confirmed { background: #d4edda; color: #155724; }
+        .status-pending   { background: #fff3cd; color: #856404; }
+
+        .pm-badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+        .pm-cod { background: #fff3cd; color: #856404; }
+        .pm-upi { background: #d1ecf1; color: #0c5460; }
+
+        .search-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+        .search-bar input { flex: 1; padding: 9px 14px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+        .search-bar input:focus { outline: none; border-color: #dc3545; }
+
+        .empty-note { text-align: center; color: #aaa; padding: 30px; }
+    </style>
+</head>
+<body>
+<div class="navbar">
+    <h2>⚙️ Admin Dashboard</h2>
+    <div>
+        <span id="userName" style="margin-right:15px;font-weight:bold;"></span>
+        <button onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="welcome">
+        <h3 style="border:none;padding:0;margin-bottom:5px;">Welcome Admin, <span id="welcomeName"></span>! 🛡️</h3>
+        <p style="color:#666;">Full control over users, products & orders</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card"><h4>Total Users</h4><p id="totalUsers">0</p></div>
+        <div class="stat-card"><h4>Total Products</h4><p id="totalProducts">0</p></div>
+        <div class="stat-card"><h4>Total Orders</h4><p id="totalOrders">0</p></div>
+        <div class="stat-card"><h4>Revenue</h4><p id="totalRevenue">₹0</p></div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('users',event)">👥 Users</button>
+        <button class="tab" onclick="showTab('products',event)">📦 Products</button>
+        <button class="tab" onclick="showTab('orders',event)">📋 Orders</button>
+    </div>
+
+    <!-- USERS -->
+    <div id="usersTab" class="tab-content active">
+        <div class="section">
+            <h3>All Users</h3>
+            <div class="search-bar">
+                <input type="text" id="userSearch" placeholder="🔍 Search by name or email..." oninput="filterUsers()">
+            </div>
+            <table class="data-table">
+                <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+                <tbody id="usersBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="productsTab" class="tab-content">
+        <div class="section">
+            <h3>All Products</h3>
+            <div class="search-bar">
+                <input type="text" id="productSearch" placeholder="🔍 Search products..." oninput="filterProducts()">
+            </div>
+            <table class="data-table">
+                <thead><tr><th>Images</th><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Seller</th><th>Actions</th></tr></thead>
+                <tbody id="productsBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="ordersTab" class="tab-content">
+        <div class="section">
+            <h3>All Orders</h3>
+            <table class="data-table">
+                <thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody id="ordersBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_URL = 'http://localhost:8080/api';
+let user = JSON.parse(localStorage.getItem('user'));
+let allUsers = [], allProducts = [], allOrders = [];
+
+if (!user || user.role !== 'ADMIN') window.location.href = 'login.html';
+document.getElementById('userName').textContent    = user.name;
+document.getElementById('welcomeName').textContent = user.name;
+
+/* ── IMAGE HELPER (same key format as seller.html) ──────────────────────── */
+function getImgs(pid) {
+    try { return JSON.parse(localStorage.getItem('sp_img_' + pid) || '[]'); } catch { return []; }
+}
+
+/* ── LOAD DATA ───────────────────────────────────────────────────────────── */
+async function loadUsers() {
+    try { const r = await fetch(`${API_URL}/users`); allUsers = await r.json(); }
+    catch {
+        allUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+        if (!allUsers.length) allUsers = [
+            { id:1, name:'Admin User',      email:'admin@shop.com',    role:'ADMIN'    },
+            { id:2, name:'Sample Seller',   email:'seller@shop.com',   role:'SELLER'   },
+            { id:3, name:'Sample Customer', email:'customer@shop.com', role:'CUSTOMER' },
+        ];
+    }
+    document.getElementById('totalUsers').textContent = allUsers.length;
+    renderUsers(allUsers);
+}
+
+async function loadProducts() {
+    try { const r = await fetch(`${API_URL}/products`); allProducts = await r.json(); }
+    catch {
+        const fromLS = Object.keys(localStorage)
+            .filter(k => k.startsWith('sp_meta_'))
+            .flatMap(k => { try { return JSON.parse(localStorage.getItem(k)||'[]'); } catch { return []; } });
+        allProducts = fromLS.length ? fromLS : [
+            { id:1, name:'Casual T-Shirt',  category:'Clothing',     price:299,  stock:15, sellerId:2 },
+            { id:2, name:'Running Shoes',   category:'Sports',       price:1499, stock:8,  sellerId:2 },
+            { id:3, name:'Wireless Earbuds',category:'Electronics',  price:2499, stock:20, sellerId:2 },
+        ];
+    }
+    // Attach local images to each product
+    allProducts = allProducts.map(p => ({ ...p, images: getImgs(p.id) }));
+    document.getElementById('totalProducts').textContent = allProducts.length;
+    renderProducts(allProducts);
+}
+
+async function loadOrders() {
+    try { const r = await fetch(`${API_URL}/orders`); allOrders = await r.json(); }
+    catch {
+        allOrders = Object.keys(localStorage)
+            .filter(k => k.startsWith('myOrders_'))
+            .flatMap(k => { try { return JSON.parse(localStorage.getItem(k)||'[]'); } catch { return []; } });
+        if (!allOrders.length) allOrders = [
+            { id:'ORD001', customerId:'Customer', product:'Casual T-Shirt', amount:269, payment:'COD', status:'CONFIRMED', date: new Date().toISOString() }
+        ];
+    }
+    document.getElementById('totalOrders').textContent = allOrders.length;
+    const revenue = allOrders.reduce((s,o) => s + parseFloat(o.totalAmount || o.amount || 0), 0);
+    document.getElementById('totalRevenue').textContent = '₹' + revenue.toFixed(2);
+    renderOrders(allOrders);
+}
+
+/* ── RENDER USERS ────────────────────────────────────────────────────────── */
+function renderUsers(users) {
+    const tbody = document.getElementById('usersBody');
+    if (!users.length) { tbody.innerHTML = `<tr><td colspan="5" class="empty-note">No users found</td></tr>`; return; }
+    tbody.innerHTML = users.map(u => `
+        <tr>
+            <td>${u.id}</td>
+            <td>${esc(u.name)}</td>
+            <td>${esc(u.email)}</td>
+            <td><span class="badge badge-${(u.role||'').toLowerCase()}">${u.role}</span></td>
+            <td><button class="action-btn btn-delete" onclick="deleteUser(${u.id})">🗑️ Delete</button></td>
+        </tr>`).join('');
+}
+function filterUsers() {
+    const q = document.getElementById('userSearch').value.toLowerCase();
+    renderUsers(allUsers.filter(u => (u.name||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q)));
+}
+
+/* ── RENDER PRODUCTS ─────────────────────────────────────────────────────── */
+function renderProducts(products) {
+    const tbody = document.getElementById('productsBody');
+    if (!products.length) { tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No products found</td></tr>`; return; }
+    tbody.innerHTML = products.map(p => {
+        const imgs = p.images && p.images.length ? p.images : [];
+        let imgHtml = '';
+        if (imgs.length) {
+            imgHtml = `<div class="img-group">`;
+            imgs.slice(0,2).forEach(src => {
+                imgHtml += `<img class="prod-thumb" src="${src}" alt="${esc(p.name)}">`;
+            });
+            if (imgs.length > 2) imgHtml += `<span class="extra-imgs">+${imgs.length-2}</span>`;
+            imgHtml += `</div>`;
+        } else {
+            imgHtml = `<div class="no-thumb">🛍️</div>`;
+        }
+        return `<tr>
+            <td>${imgHtml}</td>
+            <td>${p.id}</td>
+            <td>${esc(p.name)}</td>
+            <td>${esc(p.category||'—')}</td>
+            <td>₹${p.price}</td>
+            <td>${p.stock}</td>
+            <td>${p.sellerId||'—'}</td>
+            <td><button class="action-btn btn-delete" onclick="deleteProduct(${p.id})">🗑️ Delete</button></td>
+        </tr>`;
+    }).join('');
+}
+function filterProducts() {
+    const q = document.getElementById('productSearch').value.toLowerCase();
+    renderProducts(allProducts.filter(p => (p.name||'').toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q)));
+}
+
+/* ── RENDER ORDERS ───────────────────────────────────────────────────────── */
+function renderOrders(orders) {
+    const tbody = document.getElementById('ordersBody');
+    if (!orders.length) { tbody.innerHTML = `<tr><td colspan="7" class="empty-note">No orders found</td></tr>`; return; }
+    tbody.innerHTML = orders.map(o => `
+        <tr>
+            <td><b>#${o.id}</b></td>
+            <td>${esc(String(o.customerId || '—'))}</td>
+            <td>${esc(o.product || '—')}</td>
+            <td>₹${o.totalAmount || o.amount || 0}</td>
+            <td>${o.payment ? `<span class="pm-badge ${o.payment==='COD'?'pm-cod':'pm-upi'}">${o.payment}</span>` : '—'}</td>
+            <td><span class="status-badge ${(o.status||'').toLowerCase()==='confirmed'?'status-confirmed':'status-pending'}">${o.status||'PENDING'}</span></td>
+            <td>${(o.date||o.createdAt) ? new Date(o.date||o.createdAt).toLocaleDateString() : '—'}</td>
+        </tr>`).join('');
+}
+
+/* ── DELETE ──────────────────────────────────────────────────────────────── */
+async function deleteUser(id) {
+    if (!confirm('Delete this user?')) return;
+    try { await fetch(`${API_URL}/users/${id}`, {method:'DELETE'}); } catch {}
+    allUsers = allUsers.filter(u => u.id !== id);
+    document.getElementById('totalUsers').textContent = allUsers.length;
+    renderUsers(allUsers);
+}
+async function deleteProduct(id) {
+    if (!confirm('Delete this product?')) return;
+    try { await fetch(`${API_URL}/products/${id}`, {method:'DELETE'}); } catch {}
+    Object.keys(localStorage).filter(k => k.startsWith('sp_meta_')).forEach(k => {
+        try {
+            const arr = JSON.parse(localStorage.getItem(k)||'[]').filter(p => p.id !== id);
+            localStorage.setItem(k, JSON.stringify(arr));
+        } catch {}
+    });
+    localStorage.removeItem('sp_img_' + id);
+    allProducts = allProducts.filter(p => p.id !== id);
+    document.getElementById('totalProducts').textContent = allProducts.length;
+    renderProducts(allProducts);
+}
+
+/* ── TABS ────────────────────────────────────────────────────────────────── */
+function showTab(tab, e) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    document.getElementById(tab+'Tab').classList.add('active');
+    if (tab==='users')    loadUsers();
+    if (tab==='products') loadProducts();
+    if (tab==='orders')   loadOrders();
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function logout() { localStorage.removeItem('user'); window.location.href = 'login.html'; }
+
+loadUsers(); loadProducts(); loadOrders();
+</script>
+</body>
+</html>
